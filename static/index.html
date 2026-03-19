@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SpeakBuddy - Learn English!</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Nunito', sans-serif; background: #1a1a2e; color: #fff; min-height: 100vh; }
+
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ===== KID SIDE ===== */
+    .kid-side {
+      flex: 1; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 40px 30px; position: relative; overflow: hidden;
+    }
+    .kid-side::before {
+      content: ''; position: absolute; top: -50px; right: -50px;
+      width: 200px; height: 200px; border-radius: 50%;
+      background: rgba(255,255,255,0.1);
+    }
+    .kid-side::after {
+      content: ''; position: absolute; bottom: -80px; left: -40px;
+      width: 250px; height: 250px; border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+    }
+
+    .buddy-avatar {
+      width: 120px; height: 120px; border-radius: 50%;
+      background: #fbbf24; display: flex; align-items: center; justify-content: center;
+      font-size: 60px; margin-bottom: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+      animation: bounce 2s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .buddy-name { font-size: 22px; font-weight: 800; margin-bottom: 30px; }
+
+    .task-card {
+      background: rgba(255,255,255,0.15); backdrop-filter: blur(10px);
+      border-radius: 24px; padding: 30px; text-align: center;
+      max-width: 380px; width: 100%; position: relative; z-index: 1;
+    }
+    .task-label { font-size: 14px; opacity: 0.8; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+    .task-word {
+      font-size: 48px; font-weight: 800; margin: 16px 0;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .task-emoji { font-size: 64px; margin: 12px 0; }
+    .task-instruction { font-size: 16px; opacity: 0.9; margin-bottom: 24px; }
+
+    .listen-btn {
+      width: 80px; height: 80px; border-radius: 50%; border: none;
+      background: #22c55e; color: white; font-size: 32px; cursor: pointer;
+      box-shadow: 0 6px 20px rgba(34,197,94,0.4);
+      transition: all 0.2s; margin: 8px;
+    }
+    .listen-btn:hover { transform: scale(1.1); }
+    .listen-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .listen-btn.loading { animation: pulse 1s infinite; }
+
+    .record-btn {
+      width: 100px; height: 100px; border-radius: 50%; border: 4px solid white;
+      background: #ef4444; color: white; font-size: 36px; cursor: pointer;
+      box-shadow: 0 6px 25px rgba(239,68,68,0.4);
+      transition: all 0.2s; margin: 8px;
+    }
+    .record-btn:hover { transform: scale(1.1); }
+    .record-btn.recording { animation: pulse-red 0.8s infinite; border-color: #fbbf24; }
+    @keyframes pulse-red { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.7); } 50% { box-shadow: 0 0 0 20px rgba(239,68,68,0); } }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .btn-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 8px; }
+    .btn-label { font-size: 12px; opacity: 0.7; margin-top: 4px; }
+
+    .feedback {
+      margin-top: 20px; padding: 16px 24px; border-radius: 16px;
+      font-size: 20px; font-weight: 700; display: none; text-align: center;
+    }
+    .feedback.correct { display: block; background: #22c55e; animation: pop 0.3s; }
+    .feedback.wrong { display: block; background: #ef4444; animation: pop 0.3s; }
+    .feedback.listening { display: block; background: rgba(255,255,255,0.15); }
+    @keyframes pop { 0% { transform: scale(0.8); } 100% { transform: scale(1); } }
+
+    .next-btn {
+      margin-top: 16px; padding: 12px 32px; border-radius: 20px; border: none;
+      background: #fbbf24; color: #1a1a2e; font-size: 16px; font-weight: 700;
+      cursor: pointer; display: none; font-family: 'Nunito', sans-serif;
+    }
+    .next-btn.show { display: inline-block; }
+    .next-btn:hover { background: #f59e0b; }
+
+    /* ===== DATA SIDE ===== */
+    .data-side {
+      width: 380px; background: #16213e; padding: 20px;
+      overflow-y: auto; border-left: 1px solid #1f3460;
+    }
+    .data-title { font-size: 14px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+    .stat-box {
+      background: #1f3460; border-radius: 10px; padding: 12px;
+    }
+    .stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; }
+    .stat-value { font-size: 20px; font-weight: 700; color: #e2e8f0; }
+    .stat-value.good { color: #22c55e; }
+    .stat-value.warn { color: #fbbf24; }
+    .stat-value.bad { color: #ef4444; }
+
+    .log-section { margin-bottom: 20px; }
+    .log-entry {
+      background: #1f3460; border-radius: 8px; padding: 10px 12px;
+      margin-bottom: 6px; font-size: 12px; line-height: 1.5;
+    }
+    .log-entry .log-time { color: #64748b; }
+    .log-entry .log-event { color: #818cf8; font-weight: 600; }
+    .log-entry .log-detail { color: #cbd5e1; }
+    .log-entry .log-match { color: #22c55e; }
+    .log-entry .log-miss { color: #ef4444; }
+
+    .session-stats { margin-bottom: 20px; }
+    .progress-bar { height: 8px; background: #1f3460; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; background: #22c55e; border-radius: 4px; transition: width 0.3s; }
+
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      .data-side { width: 100%; max-height: 40vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- KID SIDE -->
+    <div class="kid-side">
+      <div class="buddy-avatar">🐻</div>
+      <div class="buddy-name">Buddy</div>
+
+      <div class="task-card">
+        <div class="task-label">Can you say...</div>
+        <div class="task-emoji" id="taskEmoji">🍎</div>
+        <div class="task-word" id="taskWord">Apple</div>
+        <div class="task-instruction" id="taskInstruction">Listen, then say the word!</div>
+
+        <div class="btn-row">
+          <div style="text-align:center">
+            <button class="listen-btn" id="listenBtn" onclick="listenWord()">🔊</button>
+            <div class="btn-label">Listen</div>
+          </div>
+          <div style="text-align:center">
+            <button class="record-btn" id="recordBtn" onclick="toggleRecord()">🎤</button>
+            <div class="btn-label" id="recordLabel">Your turn!</div>
+          </div>
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+        <button class="next-btn" id="nextBtn" onclick="nextWord()">Next Word →</button>
+      </div>
+    </div>
+
+    <!-- DATA SIDE -->
+    <div class="data-side">
+      <div class="data-title">Session Stats</div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div class="stat-value good" id="statScore">0/0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Accuracy</div>
+          <div class="stat-value" id="statAccuracy">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">TTS Latency</div>
+          <div class="stat-value" id="statTTS">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">STT Latency</div>
+          <div class="stat-value" id="statSTT">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Round Trip</div>
+          <div class="stat-value" id="statRoundTrip">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">STT Confidence</div>
+          <div class="stat-value" id="statConfidence">-</div>
+        </div>
+      </div>
+
+      <div class="session-stats">
+        <div class="data-title">Progress</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+
+      <div class="log-section">
+        <div class="data-title">Event Log</div>
+        <div id="logContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WORDS = [
+      { word: 'Apple', emoji: '🍎' },
+      { word: 'Banana', emoji: '🍌' },
+      { word: 'Cat', emoji: '🐱' },
+      { word: 'Dog', emoji: '🐶' },
+      { word: 'Elephant', emoji: '🐘' },
+      { word: 'Fish', emoji: '🐟' },
+      { word: 'Good morning', emoji: '🌞' },
+      { word: 'Hello', emoji: '👋' },
+      { word: 'Thank you', emoji: '🙏' },
+      { word: 'Red', emoji: '🔴' },
+      { word: 'Blue', emoji: '🔵' },
+      { word: 'Green', emoji: '🟢' },
+    ];
+
+    let currentIndex = 0;
+    let correct = 0;
+    let total = 0;
+    let ttsAudioBlob = null;
+    let mediaRecorder = null;
+    let recording = false;
+    let recordedChunks = [];
+    let lastTTSms = 0;
+    let lastSTTms = 0;
+
+    function fmtTime(ms) {
+      return ms >= 1000 ? (ms / 1000).toFixed(1) + 's' : ms + 'ms';
+    }
+
+    function currentWord() { return WORDS[currentIndex]; }
+
+    function updateUI() {
+      const w = currentWord();
+      document.getElementById('taskWord').textContent = w.word;
+      document.getElementById('taskEmoji').textContent = w.emoji;
+      document.getElementById('feedback').className = 'feedback';
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('nextBtn').className = 'next-btn';
+      document.getElementById('taskInstruction').textContent = 'Listen, then say the word!';
+      document.getElementById('recordLabel').textContent = 'Your turn!';
+      ttsAudioBlob = null;
+    }
+
+    function updateStats() {
+      document.getElementById('statScore').textContent = `${correct}/${total}`;
+      const pct = total > 0 ? Math.round(correct / total * 100) : 0;
+      document.getElementById('statAccuracy').textContent = total > 0 ? `${pct}%` : '-';
+      document.getElementById('statAccuracy').className = `stat-value ${pct >= 80 ? 'good' : pct >= 50 ? 'warn' : 'bad'}`;
+      document.getElementById('progressFill').style.width = `${(currentIndex / WORDS.length) * 100}%`;
+    }
+
+    function addLog(event, detail, type = '') {
+      const container = document.getElementById('logContainer');
+      const time = new Date().toLocaleTimeString();
+      const cls = type === 'match' ? 'log-match' : type === 'miss' ? 'log-miss' : 'log-detail';
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">${time}</span> <span class="log-event">${event}</span><br><span class="${cls}">${detail}</span>`;
+      container.insertBefore(entry, container.firstChild);
+      if (container.children.length > 30) container.removeChild(container.lastChild);
+    }
+
+    function setStatValue(id, value, type = '') {
+      const el = document.getElementById(id);
+      el.textContent = value;
+      el.className = `stat-value ${type}`;
+    }
+
+    // TTS
+    async function listenWord() {
+      const btn = document.getElementById('listenBtn');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      btn.textContent = '⏳';
+      const w = currentWord();
+
+      addLog('TTS_START', `Generating: "${w.word}"`);
+      const start = performance.now();
+
+      try {
+        const resp = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: w.word, voice: 'default', speed: 1.0 })
+        });
+        if (!resp.ok) throw new Error(await resp.text());
+
+        ttsAudioBlob = await resp.blob();
+        lastTTSms = Math.round(performance.now() - start);
+
+        setStatValue('statTTS', fmtTime(lastTTSms), lastTTSms < 2000 ? 'good' : lastTTSms < 5000 ? 'warn' : 'bad');
+        addLog('TTS_DONE', `${fmtTime(lastTTSms)} | ${(ttsAudioBlob.size/1024).toFixed(1)}KB`);
+
+        const audio = new Audio(URL.createObjectURL(ttsAudioBlob));
+        audio.play();
+
+        document.getElementById('taskInstruction').textContent = 'Now say it! Press the mic button.';
+      } catch (err) {
+        addLog('TTS_ERROR', err.message, 'miss');
+      }
+
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.textContent = '🔊';
+    }
+
+    // Convert audio to WAV in browser (soundfile can't read webm)
+    async function blobToWav(blob) {
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      const numChannels = 1;
+      const sampleRate = 16000;
+      const length = Math.round(audioBuffer.duration * sampleRate);
+      const offlineCtx = new OfflineAudioContext(numChannels, length, sampleRate);
+      const source = offlineCtx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(offlineCtx.destination);
+      source.start();
+      const rendered = await offlineCtx.startRendering();
+      const samples = rendered.getChannelData(0);
+
+      const wavBuffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(wavBuffer);
+      const writeStr = (offset, str) => { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      return new Blob([wavBuffer], { type: 'audio/wav' });
+    }
+
+    // Record
+    async function toggleRecord() {
+      const btn = document.getElementById('recordBtn');
+      if (recording) {
+        mediaRecorder.stop();
+        btn.classList.remove('recording');
+        btn.textContent = '🎤';
+        document.getElementById('recordLabel').textContent = 'Processing...';
+        recording = false;
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const webmBlob = new Blob(recordedChunks, { type: 'audio/webm' });
+          addLog('CONVERT', 'Converting WebM → WAV...');
+          const wavBlob = await blobToWav(webmBlob);
+          addLog('CONVERT_DONE', `WAV: ${(wavBlob.size/1024).toFixed(1)}KB`);
+          await doSTT(wavBlob);
+        };
+        mediaRecorder.start();
+        recording = true;
+        btn.classList.add('recording');
+        btn.textContent = '⏹️';
+        document.getElementById('recordLabel').textContent = 'Listening...';
+        document.getElementById('feedback').className = 'feedback listening';
+        document.getElementById('feedback').textContent = '🎧 Listening...';
+        addLog('RECORD_START', 'Microphone recording...');
+      } catch (err) {
+        addLog('MIC_ERROR', err.message, 'miss');
+        document.getElementById('feedback').className = 'feedback wrong';
+        document.getElementById('feedback').textContent = 'Mic access denied!';
+      }
+    }
+
+    // STT
+    async function doSTT(audioBlob) {
+      const w = currentWord();
+      addLog('STT_START', `Transcribing (${(audioBlob.size/1024).toFixed(1)}KB)...`);
+
+      const formData = new FormData();
+      formData.append('audio', audioBlob, 'recording.wav');
+      formData.append('language', 'en');
+      formData.append('vocabulary_hint', WORDS.map(w => w.word).join(', '));
+
+      const start = performance.now();
+      try {
+        const resp = await fetch('/stt', { method: 'POST', body: formData });
+        const data = await resp.json();
+        lastSTTms = Math.round(performance.now() - start);
+
+        setStatValue('statSTT', fmtTime(lastSTTms), lastSTTms < 2000 ? 'good' : lastSTTms < 5000 ? 'warn' : 'bad');
+
+        if (lastTTSms > 0) {
+          const rt = lastTTSms + lastSTTms;
+          setStatValue('statRoundTrip', fmtTime(rt), rt < 4000 ? 'good' : rt < 8000 ? 'warn' : 'bad');
+        }
+
+        if (data.success) {
+          const heard = data.text.trim();
+          const conf = (data.confidence * 100).toFixed(1);
+          setStatValue('statConfidence', `${conf}%`, data.confidence > 0.7 ? 'good' : data.confidence > 0.4 ? 'warn' : 'bad');
+
+          addLog('STT_DONE', `"${heard}" | confidence: ${conf}% | ${fmtTime(lastSTTms)}`);
+
+          const expected = w.word.toLowerCase().trim();
+          const got = heard.toLowerCase().trim().replace(/[.,!?]/g, '');
+
+          // Strict matching — words must be similar, not just substring
+          function similarity(a, b) {
+            if (a === b) return 1;
+            const longer = a.length > b.length ? a : b;
+            const shorter = a.length > b.length ? b : a;
+            if (longer.length === 0) return 1;
+            // Levenshtein distance
+            const costs = [];
+            for (let i = 0; i <= longer.length; i++) {
+              let lastVal = i;
+              for (let j = 0; j <= shorter.length; j++) {
+                if (i === 0) { costs[j] = j; }
+                else if (j > 0) {
+                  let newVal = costs[j - 1];
+                  if (longer[i - 1] !== shorter[j - 1])
+                    newVal = Math.min(Math.min(newVal, lastVal), costs[j]) + 1;
+                  costs[j - 1] = lastVal;
+                  lastVal = newVal;
+                }
+              }
+              if (i > 0) costs[shorter.length] = lastVal;
+            }
+            return (longer.length - costs[shorter.length]) / longer.length;
+          }
+
+          const sim = similarity(expected, got);
+          const match = sim >= 0.6 && data.confidence > 0.3;
+
+          total++;
+          if (match) {
+            correct++;
+            document.getElementById('feedback').className = 'feedback correct';
+            document.getElementById('feedback').textContent = `🎉 Great job! "${heard}"`;
+            addLog('RESULT', `MATCH — expected: "${w.word}" got: "${heard}" (similarity: ${(sim*100).toFixed(0)}%)`, 'match');
+          } else {
+            document.getElementById('feedback').className = 'feedback wrong';
+            document.getElementById('feedback').textContent = `😕 I heard "${heard}" — try again!`;
+            addLog('RESULT', `MISMATCH — expected: "${w.word}" got: "${heard}" (similarity: ${(sim*100).toFixed(0)}%, confidence: ${conf}%)`, 'miss');
+          }
+
+          updateStats();
+          document.getElementById('nextBtn').className = 'next-btn show';
+          document.getElementById('recordLabel').textContent = 'Your turn!';
+        } else {
+          addLog('STT_ERROR', data.detail || data.error, 'miss');
+          document.getElementById('feedback').className = 'feedback wrong';
+          document.getElementById('feedback').textContent = 'Could not understand. Try again!';
+          document.getElementById('recordLabel').textContent = 'Your turn!';
+        }
+      } catch (err) {
+        addLog('STT_ERROR', err.message, 'miss');
+        document.getElementById('feedback').className = 'feedback wrong';
+        document.getElementById('feedback').textContent = 'Error! Try again.';
+        document.getElementById('recordLabel').textContent = 'Your turn!';
+      }
+    }
+
+    function nextWord() {
+      currentIndex = (currentIndex + 1) % WORDS.length;
+      updateUI();
+    }
+
+    // Init
+    updateUI();
+    updateStats();
+    addLog('SESSION', 'SpeakBuddy test session started');
+  </script>
+</body>
+</html>

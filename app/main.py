@@ -6,12 +6,16 @@ import os
 import time
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
+import httpx
 import numpy as np
 import soundfile as sf
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from app.config import get_settings
 from app.health_state import health_state
@@ -201,6 +205,51 @@ async def stt(
         processing_ms=total_ms,
         segments=result.segments,
     )
+
+
+# TTS proxy — forwards to RunPod so the frontend doesn't expose the API key
+class TTSProxyRequest(BaseModel):
+    text: str
+    voice: str = "default"
+    speed: float = 1.0
+
+
+@app.post("/api/tts")
+async def tts_proxy(payload: TTSProxyRequest):
+    tts_url = os.getenv("TTS_ENDPOINT_URL", "")
+    tts_api_key = os.getenv("TTS_API_KEY", "")
+
+    if not tts_url:
+        raise HTTPException(status_code=500, detail="TTS_ENDPOINT_URL not configured")
+
+    body = {
+        "text": payload.text,
+        "voice": payload.voice,
+        "speed": payload.speed,
+        "format": "wav",
+        "split_long_text": True,
+        "max_chars_per_chunk": 180,
+    }
+    headers = {"Content-Type": "application/json"}
+    if tts_api_key:
+        headers["Authorization"] = f"Bearer {tts_api_key}"
+
+    async with httpx.AsyncClient(timeout=60.0) as client:
+        try:
+            resp = await client.post(f"{tts_url.rstrip('/')}/tts", json=body, headers=headers)
+        except httpx.TimeoutException:
+            raise HTTPException(status_code=504, detail="TTS endpoint timeout")
+
+    if resp.status_code != 200:
+        raise HTTPException(status_code=resp.status_code, detail=f"TTS error: {resp.text[:200]}")
+
+    return Response(content=resp.content, media_type="audio/wav")
+
+
+# Serve frontend
+static_dir = Path(__file__).parent.parent / "static"
+if static_dir.exists():
+    app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
 
 
 if __name__ == "__main__":
